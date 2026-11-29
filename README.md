@@ -1,20 +1,10 @@
-# zombie-game
+# zombie-game - Quarantine Run
 
-# Quarantine Run
-
-A small, browser-based zombie survival trading game. The city is quarantined for 30 days: buy goods when prices are low, sell when prices are high, manage your supplies, and try to save enough money to escape.
+A small, browser-based zombie survival trading game. The city is quarantined for 30 days: buy goods when prices are low, sell when prices are high, manage your supplies, and try to save enough money to escape. Inspired by Dope Wars.
 
 ## Play
 
 The game is a single static HTML file and needs no build step or server. To run it locally, download or clone this repository and open `index.html` in a web browser.
-
-To publish it with GitHub Pages:
-
-1. Add `index.html` to the root of your GitHub repository.
-2. Open the repository’s **Settings** and select **Pages**.
-3. Under the build and deployment settings, choose **Deploy from a branch**.
-4. Select your branch (usually `main`) and the `/ (root)` folder, then save.
-5. Open the Pages URL shown in the repository settings.
 
 ## How to play
 
@@ -37,6 +27,16 @@ Open `index.html` and edit the JavaScript constants near the top of the script:
 - `MAX_DAYS` sets the quarantine length.
 - The `goods` object defines each item’s base price and backpack space.
 - The `neighborhoods` array defines the locations.
+
+## Publishing
+
+To publish it with GitHub Pages:
+
+1. Add `index.html` to the root of your GitHub repository.
+2. Open the repository’s **Settings** and select **Pages**.
+3. Under the build and deployment settings, choose **Deploy from a branch**.
+4. Select your branch (usually `main`) and the `/ (root)` folder, then save.
+5. Open the Pages URL shown in the repository settings.
 
 ## Tech
 
