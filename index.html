@@ -5,112 +5,53 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quarantine Run</title>
   <style>
-    :root {
-      color-scheme: dark;
-      font-family: system-ui, sans-serif;
-    }
-
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
     body {
-      max-width: 900px;
-      margin: 0 auto;
-      padding: 24px;
-      background: #141a18;
-      color: #e8eee9;
+      max-width: 900px; margin: 0 auto; padding: 24px;
+      background: #141a18; color: #e8eee9;
     }
-
-    h1, h2 { color: #c7e8b0; }
-
+    h1 { color: #c7e8b0; }
     section {
-      background: #202925;
-      border: 1px solid #3b4a40;
-      border-radius: 10px;
-      padding: 16px;
-      margin: 14px 0;
+      background: #202925; border: 1px solid #3b4a40;
+      border-radius: 10px; padding: 16px; margin: 14px 0;
     }
-
     button, input {
-      font: inherit;
-      padding: 8px 10px;
-      margin: 4px;
-      border-radius: 6px;
-      border: 1px solid #718073;
+      font: inherit; padding: 8px 10px; margin: 4px;
+      border-radius: 6px; border: 1px solid #718073;
     }
-
-    button {
-      cursor: pointer;
-      background: #344a38;
-      color: white;
-    }
-
+    button { cursor: pointer; background: #344a38; color: white; }
     button:hover { background: #49664d; }
-
-    button:disabled {
-      cursor: not-allowed;
-      opacity: 0.5;
-    }
-
-    input {
-      width: 90px;
-      background: #101613;
-      color: white;
-    }
-
+    button:disabled { cursor: not-allowed; opacity: 0.5; }
+    input { width: 90px; background: #101613; color: white; }
     .muted { color: #b7c2b8; }
     .stats { display: flex; flex-wrap: wrap; gap: 10px; }
     .stats span { background: #141a18; padding: 8px 10px; border-radius: 6px; }
     .danger { color: #ff9b8f; }
     .good { color: #b9eaa9; }
     #log { min-height: 100px; white-space: pre-line; }
-
     .status-footer {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
       margin-top: 12px;
     }
-
     .status-footer p { margin: 4px; }
-
     .travel-row {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin: 12px 0;
-      padding: 10px;
-      background: #141a18;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+      margin: 0 0 12px; padding: 10px; background: #141a18;
       border-radius: 8px;
     }
-
     .locations {
-      display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
+      display: flex; align-items: center; flex-wrap: wrap; gap: 12px;
       flex: 1;
     }
-
     .location-option {
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
+      display: inline-flex; align-items: center; gap: 3px;
       white-space: nowrap;
     }
-
     .location-option input { width: auto; margin: 4px; }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
+    table { width: 100%; border-collapse: collapse; }
     td, th {
-      text-align: left;
-      padding: 7px;
-      border-bottom: 1px solid #3b4a40;
+      text-align: left; padding: 7px; border-bottom: 1px solid #3b4a40;
     }
-
     @media (max-width: 600px) {
       body { padding: 12px; }
       section { padding: 12px; }
@@ -125,7 +66,6 @@
   <p class="muted">Thirty days to survive, trade, and save enough to escape.</p>
 
   <section>
-    <h2>Status</h2>
     <div class="stats" id="stats"></div>
     <div class="status-footer">
       <p id="infectionStatus"></p>
@@ -135,23 +75,16 @@
   </section>
 
   <section>
-    <h2 id="marketTitle">Market</h2>
-    <p class="muted">
-      Prices change by neighborhood and day. Backpack capacity: 64 units.
-      B1 = buy 1, S1 = sell 1, BA = buy as many as you can afford and carry,
-      SA = sell all of that item.
-    </p>
-
     <div class="travel-row">
       <div id="locations" class="locations"></div>
       <button id="travelButton">Travel and end the day</button>
+      <button id="infoButton" aria-label="Game information">Info</button>
     </div>
 
     <div id="market"></div>
   </section>
 
   <section>
-    <h2>Safe house</h2>
     <p class="muted">Your safe house is in Old Town. Hide or retrieve cash only while there.</p>
     <label>Amount <input id="stashAmount" type="number" min="1" value="10"></label>
     <button id="hideButton">Hide cash</button>
@@ -160,26 +93,25 @@
 
   <section>
     <h2>Events</h2>
-    <div id="log">Day 1. You begin in Old Town with $100 and two units each of food and water.</div>
+    <div id="log">Day 1. You begin in Old Town with $200 and four units each of food and water.</div>
   </section>
 
 <script>
 (() => {
-  const GOAL = 1000;
+  const GOAL = 750;
   const MAX_DAYS = 30;
   const CAPACITY = 64;
   const HIGH_SCORE_KEY = "quarantineRunHighScore";
   const SAFE_HOUSE = "Old Town";
 
   const goods = {
-    water:    { name: "Water", base: 10, space: 8 },
-    food:     { name: "Food", base: 5, space: 4 },
+    water:    { name: "Water", base: 7, space: 8 },
+    food:     { name: "Food", base: 4, space: 4 },
     parts:    { name: "Crafting supplies", base: 3, space: 2 },
     medicine: { name: "Medicine", base: 100, space: 1 },
     weapons:  { name: "Weapons", base: 50, space: 16 }
   };
 
-  // Five neighborhoods, including the starting neighborhood.
   const neighborhoods = [
     "Old Town",
     "Market District",
@@ -193,12 +125,12 @@
   function startingState() {
     return {
       day: 1,
-      cash: 100,
+      cash: 200,
       stash: 0,
       place: SAFE_HOUSE,
       inventory: {
-        water: 2,
-        food: 2,
+        water: 4,
+        food: 4,
         parts: 0,
         medicine: 0,
         weapons: 0
@@ -274,8 +206,6 @@
       ? `<span class="danger">Infected — ${state.missedMedicine} consecutive day(s) without medicine.</span>`
       : `<span class="good">Not infected.</span>`;
 
-    $("marketTitle").textContent = `Market — ${state.place}`;
-
     $("locations").innerHTML = neighborhoods.map(place => {
       const isCurrent = place === state.place;
       return `
@@ -284,8 +214,7 @@
             type="radio"
             name="destination"
             value="${place}"
-            ${isCurrent ? "checked" : ""}
-            ${isCurrent ? "disabled" : ""}
+            ${isCurrent ? "checked disabled" : ""}
           >
           <span ${isCurrent ? "style='font-weight: bold'" : ""}>${place}</span>
         </label>
@@ -296,11 +225,7 @@
       <table>
         <thead>
           <tr>
-            <th>Goods</th>
-            <th>$</th>
-            <th>#</th>
-            <th>Max</th>
-            <th>Trade</th>
+            <th>Goods</th><th>$</th><th>#</th><th>Max</th><th>Trade</th>
           </tr>
         </thead>
         <tbody>
@@ -308,7 +233,6 @@
             const max = Math.floor(
               (CAPACITY - backpackUsed()) / goods[item].space
             );
-
             return `
               <tr>
                 <td>${goods[item].name}</td>
@@ -363,8 +287,6 @@
         say("You can't afford or carry any more of that item.");
         return;
       }
-
-      // Prevent purchases that would take cash below zero.
       if (state.cash < price * amount) {
         say("You don't have enough cash.");
         return;
@@ -405,28 +327,26 @@
   function endDay() {
     if (state.dead || state.escaped) return;
 
-    // One waterless day is allowed; a second consecutive waterless day is fatal.
+    // One waterless day is allowed; a second consecutive day is fatal.
     if (state.inventory.water > 0) {
       state.inventory.water--;
       state.waterlessDays = 0;
     } else {
       state.waterlessDays++;
       say(`You went without water today (${state.waterlessDays} day(s) in a row).`);
-
       if (state.waterlessDays > 1) {
         endGame("You went without water for too long.");
         return;
       }
     }
 
-    // Three foodless days are allowed; a fourth consecutive foodless day is fatal.
+    // Three foodless days are allowed; a fourth consecutive day is fatal.
     if (state.inventory.food > 0) {
       state.inventory.food--;
       state.foodlessDays = 0;
     } else {
       state.foodlessDays++;
       say(`You went without food today (${state.foodlessDays} day(s) in a row).`);
-
       if (state.foodlessDays > 3) {
         endGame("You went without food for too long.");
         return;
@@ -439,7 +359,6 @@
       } else {
         state.missedMedicine++;
         say(`No medicine today (${state.missedMedicine} day(s) in a row).`);
-
         if (state.missedMedicine >= 3) {
           endGame("The infection overtook you.");
           return;
@@ -449,7 +368,6 @@
 
     if (state.day >= MAX_DAYS) {
       const totalCash = state.cash + state.stash;
-
       if (totalCash >= GOAL) {
         endGame(`The quarantine lifts. You escape with $${totalCash}.`, true);
       } else {
@@ -463,8 +381,8 @@
     state.day++;
     newPrices();
 
-    // 25% chance to find one random item, if it fits in the backpack.
-    if (Math.random() < 0.25) {
+    // Increased from 25% to 35% chance to find an item.
+    if (Math.random() < 0.35) {
       const items = Object.keys(goods);
       const item = items[Math.floor(Math.random() * items.length)];
 
@@ -483,9 +401,11 @@
   $("travelButton").onclick = () => {
     if (state.dead || state.escaped) return;
 
-    const selected = document.querySelector('input[name="destination"]:checked');
+    const selected = document.querySelector(
+      'input[name="destination"]:checked:not(:disabled)'
+    );
 
-    if (!selected || selected.value === state.place) {
+    if (!selected) {
       alert("Choose a different neighborhood before traveling.");
       return;
     }
@@ -497,8 +417,7 @@
     if (Math.random() < 0.20) {
       if (state.inventory.weapons > 0) {
         const useWeapon = confirm(
-          "Zombies block your route! Use one weapon to fight them off? " +
-          "Choose Cancel to face the encounter without using a weapon."
+          "Zombies block your route! Use one weapon to fight them off?"
         );
 
         if (useWeapon) {
@@ -528,35 +447,62 @@
     if (Math.random() < 0.20) {
       eventPopup("You run into a gang!");
 
-      const roll = Math.random();
+      if (state.inventory.weapons > 0) {
+        const useWeapon = confirm(
+          "Use one weapon to drive off the gang? Choose Cancel to risk being robbed."
+        );
 
-      if (roll < 0.30) {
-        state.cash = 0;
-        for (const item in state.inventory) {
-          state.inventory[item] = 0;
+        if (useWeapon) {
+          state.inventory.weapons--;
+          eventPopup("You used one weapon and drove off the gang.");
+        } else {
+          applyGangOutcome();
         }
-        eventPopup("They took all your carried cash and supplies.");
-      } else if (roll < 0.60) {
-        state.cash = 0;
-        eventPopup("They took your carried cash.");
       } else {
-        eventPopup("You managed to escape the gang.");
+        applyGangOutcome();
       }
     }
 
     endDay();
   };
 
+  function applyGangOutcome() {
+    const roll = Math.random();
+
+    if (roll < 0.30) {
+      state.cash = 0;
+      for (const item in state.inventory) {
+        state.inventory[item] = 0;
+      }
+      eventPopup("The gang took all your carried cash and supplies.");
+    } else if (roll < 0.60) {
+      state.cash = 0;
+      eventPopup("The gang took your carried cash.");
+    } else {
+      eventPopup("You managed to escape the gang.");
+    }
+  }
+
+  $("infoButton").onclick = () => {
+    alert(
+      "HOW TO PLAY\n\n" +
+      `Survive for 30 days and finish with at least $${GOAL} in carried and hidden cash to escape.\n\n` +
+      "Travel to a different neighborhood each day. Prices change by neighborhood and day. " +
+      "Trade as many times as you like before traveling.\n\n" +
+      "B1: buy one. S1: sell one. BA: buy as many as you can afford and carry. " +
+      "SA: sell all of that item.\n\n" +
+      "Backpack capacity is 64 units. Water uses 8 units, food 4, crafting supplies 2, " +
+      "medicine 1, and weapons 16.\n\n" +
+      "You can go one day without water and three days without food. " +
+      "If infected, you need medicine within three consecutive days. " +
+      "Weapons can be used against zombies or a gang, and one weapon is consumed when used.\n\n" +
+      "Hide or retrieve cash at the Old Town safe house. Your high score is saved in this browser."
+    );
+  };
+
   $("hideButton").onclick = () => {
     const amount = Math.floor(Number($("stashAmount").value));
-
-    if (
-      state.place !== SAFE_HOUSE ||
-      amount < 1 ||
-      amount > state.cash
-    ) {
-      return;
-    }
+    if (state.place !== SAFE_HOUSE || amount < 1 || amount > state.cash) return;
 
     state.cash -= amount;
     state.stash += amount;
@@ -566,14 +512,7 @@
 
   $("retrieveButton").onclick = () => {
     const amount = Math.floor(Number($("stashAmount").value));
-
-    if (
-      state.place !== SAFE_HOUSE ||
-      amount < 1 ||
-      amount > state.stash
-    ) {
-      return;
-    }
+    if (state.place !== SAFE_HOUSE || amount < 1 || amount > state.stash) return;
 
     state.stash -= amount;
     state.cash += amount;
@@ -586,7 +525,7 @@
 
     state = startingState();
     $("log").textContent =
-      "Day 1. You begin in Old Town with $100 and two units each of food and water.";
+      "Day 1. You begin in Old Town with $200 and four units each of food and water.";
     newPrices();
     render();
   };
