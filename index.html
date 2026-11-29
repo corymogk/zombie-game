@@ -90,6 +90,8 @@
     <h2>Status</h2>
     <div class="stats" id="stats"></div>
     <p id="infectionStatus"></p>
+    <p id="highScore"></p>
+    <button id="newGameButton">New Game</button>
   </section>
 
   <section>
@@ -107,10 +109,7 @@
     <label for="destination">Choose a different neighborhood:</label>
     <select id="destination"></select>
     <button id="travelButton">Travel and end the day</button>
-    <p class="muted">
-      You must travel to a different neighborhood each day. You can trade
-      multiple times before you travel.
-    </p>
+    <p class="muted">You must travel to a different neighborhood each day.</p>
   </section>
 
   <section>
@@ -131,6 +130,7 @@
   const GOAL = 1000;
   const MAX_DAYS = 30;
   const CAPACITY = 64;
+  const HIGH_SCORE_KEY = "quarantineRunHighScore";
 
   const goods = {
     water:    { name: "Water", base: 10, space: 8 },
@@ -148,27 +148,49 @@
     "Northside"
   ];
 
-  let state = {
-    day: 1,
-    cash: 100,
-    stash: 0,
-    place: "Old Town",
-    inventory: {
-      water: 2,
-      food: 2,
-      parts: 0,
-      medicine: 0,
-      weapons: 0
-    },
-    infected: false,
-    missedMedicine: 0,
-    dead: false,
-    escaped: false,
-    prices: {},
-    log: []
-  };
-
   const $ = id => document.getElementById(id);
+
+  function startingState() {
+    return {
+      day: 1,
+      cash: 100,
+      stash: 0,
+      place: "Old Town",
+      inventory: {
+        water: 2,
+        food: 2,
+        parts: 0,
+        medicine: 0,
+        weapons: 0
+      },
+      infected: false,
+      missedMedicine: 0,
+      dead: false,
+      escaped: false,
+      prices: {},
+      log: []
+    };
+  }
+
+  let state = startingState();
+
+  function getHighScore() {
+    try {
+      return Number(localStorage.getItem(HIGH_SCORE_KEY)) || 0;
+    } catch {
+      return 0;
+    }
+  }
+
+  function setHighScore(score) {
+    try {
+      if (score > getHighScore()) {
+        localStorage.setItem(HIGH_SCORE_KEY, String(score));
+      }
+    } catch {
+      // The game still works if browser storage is unavailable.
+    }
+  }
 
   function backpackUsed() {
     return Object.keys(goods).reduce(
@@ -180,6 +202,11 @@
   function say(message) {
     state.log.unshift(message);
     $("log").textContent = state.log.slice(0, 8).join("\n");
+  }
+
+  function eventPopup(message) {
+    alert(message);
+    say(message);
   }
 
   function newPrices() {
@@ -199,6 +226,8 @@
       <span>Safe: $${state.stash}</span>
       <span>${backpackUsed()}/${CAPACITY} Units</span>
     `;
+
+    $("highScore").textContent = `High score: $${getHighScore()}`;
 
     $("infectionStatus").innerHTML = state.infected
       ? `<span class="danger">Infected — ${state.missedMedicine} consecutive day(s) without medicine.</span>
@@ -284,6 +313,12 @@
         return;
       }
 
+      // Check again before buying so cash can never go below zero.
+      if (state.cash < price * amount) {
+        say("You don't have enough cash.");
+        return;
+      }
+
       state.cash -= price * amount;
       state.inventory[item] += amount;
       say(`Bought ${amount} ${goods[item].name.toLowerCase()} for $${price * amount}.`);
@@ -301,23 +336,26 @@
     render();
   }
 
+  function updateHighScore() {
+    const score = state.cash + state.stash;
+    setHighScore(score);
+  }
+
+  function endGame(message, escaped = false) {
+    state.escaped = escaped;
+    state.dead = !escaped;
+    updateHighScore();
+    say(message);
+    alert(message);
+    render();
+  }
+
   function useMedicine() {
-    if (!state.infected || state.inventory.medicine < 1) return false;
+    if (!state.infected || state.inventory.medicine < 1) return;
 
     state.inventory.medicine--;
     state.missedMedicine = 0;
     say("You took medicine. Your infection is held at bay for today.");
-    return true;
-  }
-
-  function finish(message, escaped = false) {
-    state.escaped = escaped;
-    state.dead = !escaped && (
-      message.includes("didn't survive") ||
-      message.includes("infection overtook")
-    );
-    say(message);
-    render();
   }
 
   function endDay() {
@@ -330,9 +368,7 @@
       } else {
         say(`You ran out of ${item}. The shortage weakens you.`);
         if (Math.random() < 0.35) {
-          state.dead = true;
-          say("You didn't survive the shortage.");
-          render();
+          endGame("You didn't survive the shortage.");
           return;
         }
       }
@@ -347,9 +383,7 @@
         say(`No medicine today (${state.missedMedicine} day(s) in a row).`);
 
         if (state.missedMedicine >= 3) {
-          state.dead = true;
-          say("The infection overtook you.");
-          render();
+          endGame("The infection overtook you.");
           return;
         }
       }
@@ -359,9 +393,9 @@
       const totalCash = state.cash + state.stash;
 
       if (totalCash >= GOAL) {
-        finish(`The quarantine lifts. You escape with $${totalCash}.`, true);
+        endGame(`The quarantine lifts. You escape with $${totalCash}.`, true);
       } else {
-        finish(
+        endGame(
           `Day 30 is over, but you have only $${totalCash}. You didn't reach the $${GOAL} escape goal.`
         );
       }
@@ -370,7 +404,6 @@
 
     state.day++;
     newPrices();
-    say(`Day ${state.day}: you arrive in ${state.place}.`);
 
     // 25% chance to find one random item, if it fits.
     if (Math.random() < 0.25) {
@@ -379,12 +412,13 @@
 
       if (backpackUsed() + goods[item].space <= CAPACITY) {
         state.inventory[item]++;
-        say(`You found 1 ${goods[item].name.toLowerCase()}.`);
+        eventPopup(`You found 1 ${goods[item].name.toLowerCase()}!`);
       } else {
-        say("You spotted supplies, but your backpack was full.");
+        eventPopup("You found supplies, but your backpack was full.");
       }
     }
 
+    say(`Day ${state.day}: you arrive in ${state.place}.`);
     render();
   }
 
@@ -394,23 +428,41 @@
     state.place = $("destination").value;
     say(`You travel to ${state.place}.`);
 
-    // 20% chance of a zombie encounter; 50% infection chance if encountered.
+    // 20% chance of a zombie encounter.
     if (Math.random() < 0.20) {
-      say("Zombies block your route!");
+      if (state.inventory.weapons > 0) {
+        const useWeapon = confirm(
+          "Zombies block your route! Use one weapon to fight them off? " +
+          "Choose Cancel to face the encounter without using a weapon."
+        );
 
-      if (Math.random() < 0.50) {
-        state.infected = true;
-        state.missedMedicine = 0;
-        say("You were bitten and became infected.");
+        if (useWeapon) {
+          state.inventory.weapons--;
+          eventPopup("You used one weapon and fought your way past the zombies.");
+        } else if (Math.random() < 0.50) {
+          state.infected = true;
+          state.missedMedicine = 0;
+          eventPopup("You were bitten and became infected.");
+        } else {
+          eventPopup("You escaped the zombies without being infected.");
+        }
       } else {
-        say("You escaped the zombies without being infected.");
+        eventPopup("Zombies block your route!");
+
+        if (Math.random() < 0.50) {
+          state.infected = true;
+          state.missedMedicine = 0;
+          eventPopup("You were bitten and became infected.");
+        } else {
+          eventPopup("You escaped the zombies without being infected.");
+        }
       }
     }
 
-    // Gang encounter: 30% lose carried goods and cash,
-    // 30% lose carried cash, and 40% escape.
+    // 20% chance of meeting a gang.
     if (Math.random() < 0.20) {
-      say("You run into a gang.");
+      eventPopup("You run into a gang!");
+
       const roll = Math.random();
 
       if (roll < 0.30) {
@@ -418,12 +470,12 @@
         for (const item in state.inventory) {
           state.inventory[item] = 0;
         }
-        say("They took all your carried cash and supplies.");
+        eventPopup("They took all your carried cash and supplies.");
       } else if (roll < 0.60) {
         state.cash = 0;
-        say("They took your carried cash.");
+        eventPopup("They took your carried cash.");
       } else {
-        say("You managed to escape.");
+        eventPopup("You managed to escape the gang.");
       }
     }
 
@@ -461,6 +513,16 @@
     state.stash -= amount;
     state.cash += amount;
     say(`You retrieved $${amount} from your safe house.`);
+    render();
+  };
+
+  $("newGameButton").onclick = () => {
+    if (!confirm("Start a new game? Your current run will be lost.")) return;
+
+    state = startingState();
+    newPrices();
+    $("log").textContent =
+      "Day 1. You begin in Old Town with $100 and two units each of food and water.";
     render();
   };
 
