@@ -5,27 +5,86 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Quarantine Run</title>
   <style>
-    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
-    body { max-width: 900px; margin: 0 auto; padding: 24px; background: #141a18; color: #e8eee9; }
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px;
+      background: #141a18;
+      color: #e8eee9;
+    }
+
     h1, h2 { color: #c7e8b0; }
-    section { background: #202925; border: 1px solid #3b4a40; border-radius: 10px; padding: 16px; margin: 14px 0; }
-    button, select, input { font: inherit; padding: 8px 10px; margin: 4px; border-radius: 6px; border: 1px solid #718073; }
-    button { cursor: pointer; background: #344a38; color: white; }
+
+    section {
+      background: #202925;
+      border: 1px solid #3b4a40;
+      border-radius: 10px;
+      padding: 16px;
+      margin: 14px 0;
+    }
+
+    button, select, input {
+      font: inherit;
+      padding: 8px 10px;
+      margin: 4px;
+      border-radius: 6px;
+      border: 1px solid #718073;
+    }
+
+    button {
+      cursor: pointer;
+      background: #344a38;
+      color: white;
+    }
+
     button:hover { background: #49664d; }
-    input { width: 80px; background: #101613; color: white; }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.5;
+    }
+
+    input {
+      width: 90px;
+      background: #101613;
+      color: white;
+    }
+
     .muted { color: #b7c2b8; }
     .stats { display: flex; flex-wrap: wrap; gap: 10px; }
     .stats span { background: #141a18; padding: 8px 10px; border-radius: 6px; }
-    #log { min-height: 100px; white-space: pre-line; }
     .danger { color: #ff9b8f; }
     .good { color: #b9eaa9; }
-    table { width: 100%; border-collapse: collapse; }
-    td, th { text-align: left; padding: 7px; border-bottom: 1px solid #3b4a40; }
+    #log { min-height: 100px; white-space: pre-line; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    td, th {
+      text-align: left;
+      padding: 7px;
+      border-bottom: 1px solid #3b4a40;
+    }
+
+    @media (max-width: 600px) {
+      body { padding: 12px; }
+      section { padding: 12px; }
+      td, th { padding: 5px 3px; }
+      button { padding: 7px; margin: 2px; }
+    }
   </style>
 </head>
+
 <body>
   <h1>☣ Quarantine Run</h1>
-  <p class="muted">Thirty days to survive, trade, and save enough to escape the city.</p>
+  <p class="muted">Thirty days to survive, trade, and save enough to escape.</p>
 
   <section>
     <h2>Status</h2>
@@ -35,11 +94,12 @@
 
   <section>
     <h2 id="marketTitle">Market</h2>
-    <p class="muted">Prices change by neighborhood and day. Backpack capacity: 64 units.</p>
+    <p class="muted">
+      Prices change by neighborhood and day. Backpack capacity: 64 units.
+      B1 = buy 1, S1 = sell 1, BA = buy as many as you can afford and carry,
+      SA = sell all of that item.
+    </p>
     <div id="market"></div>
-    <p id="inventory"></p>
-    <label>Amount <input id="amount" type="number" min="1" value="1"></label>
-    <div id="tradeButtons"></div>
   </section>
 
   <section>
@@ -47,7 +107,10 @@
     <label for="destination">Choose a different neighborhood:</label>
     <select id="destination"></select>
     <button id="travelButton">Travel and end the day</button>
-    <p class="muted">You can trade once in each neighborhood per day. You cannot stay in the same neighborhood on consecutive days.</p>
+    <p class="muted">
+      You must travel to a different neighborhood each day. You can trade
+      multiple times before you travel.
+    </p>
   </section>
 
   <section>
@@ -60,7 +123,7 @@
 
   <section>
     <h2>Events</h2>
-    <div id="log">Day 1. You begin in Old Town with $100 and a small supply of food and water.</div>
+    <div id="log">Day 1. You begin in Old Town with $100 and two units each of food and water.</div>
   </section>
 
 <script>
@@ -70,24 +133,49 @@
   const CAPACITY = 64;
 
   const goods = {
-    water:   { name: "Water", base: 10, space: 8 },
-    food:    { name: "Food", base: 5, space: 4 },
-    parts:   { name: "Crafting supplies", base: 3, space: 2 },
-    medicine:{ name: "Medicine", base: 100, space: 1 },
-    weapons: { name: "Weapons", base: 50, space: 16 }
+    water:    { name: "Water", base: 10, space: 8 },
+    food:     { name: "Food", base: 5, space: 4 },
+    parts:    { name: "Crafting supplies", base: 3, space: 2 },
+    medicine: { name: "Medicine", base: 100, space: 1 },
+    weapons:  { name: "Weapons", base: 50, space: 16 }
   };
-  const neighborhoods = ["Old Town", "Market District", "Riverside", "Industrial Row", "Northside"];
+
+  const neighborhoods = [
+    "Old Town",
+    "Market District",
+    "Riverside",
+    "Industrial Row",
+    "Northside"
+  ];
 
   let state = {
-    day: 1, cash: 100, stash: 0, place: "Old Town",
-    inventory: { water: 2, food: 2, parts: 0, medicine: 0, weapons: 0 },
-    infected: false, missedMedicine: 0, dead: false, escaped: false,
-    prices: {}, tradedHere: false, log: []
+    day: 1,
+    cash: 100,
+    stash: 0,
+    place: "Old Town",
+    inventory: {
+      water: 2,
+      food: 2,
+      parts: 0,
+      medicine: 0,
+      weapons: 0
+    },
+    infected: false,
+    missedMedicine: 0,
+    dead: false,
+    escaped: false,
+    prices: {},
+    log: []
   };
 
   const $ = id => document.getElementById(id);
-  const backpackUsed = () =>
-    Object.keys(goods).reduce((sum, item) => sum + state.inventory[item] * goods[item].space, 0);
+
+  function backpackUsed() {
+    return Object.keys(goods).reduce(
+      (total, item) => total + state.inventory[item] * goods[item].space,
+      0
+    );
+  }
 
   function say(message) {
     state.log.unshift(message);
@@ -96,90 +184,146 @@
 
   function newPrices() {
     for (const item in goods) {
-      // Random market price from 50% to 150% of the base price.
-      state.prices[item] = Math.max(1, Math.round(goods[item].base * (0.5 + Math.random())));
+      // Random price from 50% to 150% of the base price.
+      state.prices[item] = Math.max(
+        1,
+        Math.round(goods[item].base * (0.5 + Math.random()))
+      );
     }
   }
 
   function render() {
     $("stats").innerHTML = `
-      <span>Day ${state.day} / ${MAX_DAYS}</span>
-      <span>Neighborhood: ${state.place}</span>
-      <span>Cash: $${state.cash}</span>
-      <span>Hidden: $${state.stash}</span>
-      <span>Backpack: ${backpackUsed()} / ${CAPACITY} units</span>
+      <span>Day ${state.day}</span>
+      <span>$${state.cash}</span>
+      <span>Safe: $${state.stash}</span>
+      <span>${backpackUsed()}/${CAPACITY} Units</span>
     `;
 
     $("infectionStatus").innerHTML = state.infected
-      ? `<span class="danger">Infected — ${state.missedMedicine} consecutive day(s) without medicine.</span> Take medicine before the day ends to reset the count.`
+      ? `<span class="danger">Infected — ${state.missedMedicine} consecutive day(s) without medicine.</span>
+         Take medicine before the day ends to reset the count.`
       : `<span class="good">Not infected.</span>`;
 
     $("marketTitle").textContent = `Market — ${state.place}`;
-    $("market").innerHTML = `<table><tr><th>Goods</th><th>Price each</th><th>In backpack</th><th>Space each</th></tr>${
-      Object.keys(goods).map(item => `<tr>
-        <td>${goods[item].name}</td><td>$${state.prices[item]}</td>
-        <td>${state.inventory[item]}</td><td>${goods[item].space}</td></tr>`).join("")
-    }</table>`;
 
-    $("inventory").textContent = `Carrying: ${Object.keys(goods)
-      .map(item => `${goods[item].name}: ${state.inventory[item]}`).join(" · ")}`;
+    $("market").innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Goods</th>
+            <th>$</th>
+            <th>#</th>
+            <th>Max</th>
+            <th>Trade</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${Object.keys(goods).map(item => {
+            const max = Math.floor(
+              (CAPACITY - backpackUsed()) / goods[item].space
+            );
 
-    $("tradeButtons").innerHTML = Object.keys(goods).map(item =>
-      `<button data-buy="${item}">Buy ${goods[item].name}</button>
-       <button data-sell="${item}">Sell ${goods[item].name}</button>`
-    ).join("");
+            return `
+              <tr>
+                <td>${goods[item].name}</td>
+                <td>$${state.prices[item]}</td>
+                <td>${state.inventory[item]}</td>
+                <td>${max}</td>
+                <td>
+                  <button data-action="buy1" data-item="${item}">B1</button>
+                  <button data-action="sell1" data-item="${item}">S1</button>
+                  <button data-action="buyAll" data-item="${item}">BA</button>
+                  <button data-action="sellAll" data-item="${item}">SA</button>
+                </td>
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+    `;
 
-    document.querySelectorAll("[data-buy]").forEach(button =>
-      button.onclick = () => trade(button.dataset.buy, "buy"));
-    document.querySelectorAll("[data-sell]").forEach(button =>
-      button.onclick = () => trade(button.dataset.sell, "sell"));
+    $("market").querySelectorAll("[data-action]").forEach(button => {
+      button.onclick = () => trade(button.dataset.item, button.dataset.action);
+    });
 
     $("destination").innerHTML = neighborhoods
       .filter(place => place !== state.place)
-      .map(place => `<option>${place}</option>`).join("");
+      .map(place => `<option>${place}</option>`)
+      .join("");
 
     const ended = state.dead || state.escaped || state.day > MAX_DAYS;
-    for (const id of ["travelButton", "hideButton", "retrieveButton"]) {
-      $(id).disabled = ended;
-    }
-    $("hideButton").disabled = ended || state.place !== "Old Town" || state.cash <= 0;
-    $("retrieveButton").disabled = ended || state.place !== "Old Town" || state.stash <= 0;
+    $("travelButton").disabled = ended;
+    $("hideButton").disabled =
+      ended || state.place !== "Old Town" || state.cash <= 0;
+    $("retrieveButton").disabled =
+      ended || state.place !== "Old Town" || state.stash <= 0;
   }
 
-  function trade(item, direction) {
-    if (state.dead || state.escaped || state.tradedHere) return;
-    const amount = Math.floor(Number($("amount").value));
-    if (!Number.isFinite(amount) || amount < 1) return say("Enter a valid amount.");
+  function trade(item, action) {
+    if (state.dead || state.escaped || state.day > MAX_DAYS) return;
 
     const price = state.prices[item];
-    if (direction === "buy") {
-      if (state.cash < price * amount) return say("Not enough cash.");
-      if (backpackUsed() + goods[item].space * amount > CAPACITY) return say("Your backpack doesn't have enough space.");
-      state.cash -= price * amount;
-      state.inventory[item] += amount;
-    } else {
-      if (state.inventory[item] < amount) return say("You don't have enough to sell.");
-      state.inventory[item] -= amount;
-      state.cash += price * amount;
+    let amount;
+
+    if (action === "buy1" || action === "sell1") {
+      amount = 1;
+    } else if (action === "buyAll") {
+      const affordable = Math.floor(state.cash / price);
+      const spaceAvailable = Math.floor(
+        (CAPACITY - backpackUsed()) / goods[item].space
+      );
+      amount = Math.min(affordable, spaceAvailable);
+    } else if (action === "sellAll") {
+      amount = state.inventory[item];
     }
 
-    state.tradedHere = true;
-    say(`${direction === "buy" ? "Bought" : "Sold"} ${amount} ${goods[item].name.toLowerCase()} for $${price * amount}.`);
+    if (action === "buy1" || action === "buyAll") {
+      if (amount < 1) {
+        say("You can't afford or carry any more of that item.");
+        return;
+      }
+
+      state.cash -= price * amount;
+      state.inventory[item] += amount;
+      say(`Bought ${amount} ${goods[item].name.toLowerCase()} for $${price * amount}.`);
+    } else {
+      if (amount < 1 || state.inventory[item] < amount) {
+        say(`You don't have enough ${goods[item].name.toLowerCase()} to sell.`);
+        return;
+      }
+
+      state.inventory[item] -= amount;
+      state.cash += price * amount;
+      say(`Sold ${amount} ${goods[item].name.toLowerCase()} for $${price * amount}.`);
+    }
+
     render();
   }
 
   function useMedicine() {
     if (!state.infected || state.inventory.medicine < 1) return false;
+
     state.inventory.medicine--;
     state.missedMedicine = 0;
     say("You took medicine. Your infection is held at bay for today.");
     return true;
   }
 
+  function finish(message, escaped = false) {
+    state.escaped = escaped;
+    state.dead = !escaped && (
+      message.includes("didn't survive") ||
+      message.includes("infection overtook")
+    );
+    say(message);
+    render();
+  }
+
   function endDay() {
     if (state.dead || state.escaped) return;
 
-    // One unit of food and water are needed each day.
+    // Consume one unit of food and water each day.
     for (const item of ["food", "water"]) {
       if (state.inventory[item] > 0) {
         state.inventory[item]--;
@@ -187,38 +331,52 @@
         say(`You ran out of ${item}. The shortage weakens you.`);
         if (Math.random() < 0.35) {
           state.dead = true;
-          return finish("You didn't survive the shortage.");
+          say("You didn't survive the shortage.");
+          render();
+          return;
         }
       }
     }
 
+    // Infected players automatically take medicine if they have any.
     if (state.infected) {
       if (state.inventory.medicine > 0) {
         useMedicine();
       } else {
         state.missedMedicine++;
         say(`No medicine today (${state.missedMedicine} day(s) in a row).`);
+
         if (state.missedMedicine >= 3) {
           state.dead = true;
-          return finish("The infection overtook you.");
+          say("The infection overtook you.");
+          render();
+          return;
         }
       }
     }
 
     if (state.day >= MAX_DAYS) {
-      return finish(state.cash + state.stash >= GOAL
-        ? `The quarantine lifts. You escape with $${state.cash + state.stash}.`
-        : `Day 30 is over, but you have only $${state.cash + state.stash}. You didn't reach the $${GOAL} escape goal.`);
+      const totalCash = state.cash + state.stash;
+
+      if (totalCash >= GOAL) {
+        finish(`The quarantine lifts. You escape with $${totalCash}.`, true);
+      } else {
+        finish(
+          `Day 30 is over, but you have only $${totalCash}. You didn't reach the $${GOAL} escape goal.`
+        );
+      }
+      return;
     }
 
     state.day++;
-    state.tradedHere = false;
     newPrices();
     say(`Day ${state.day}: you arrive in ${state.place}.`);
 
-    // 25% chance to find one random item, if there's room.
+    // 25% chance to find one random item, if it fits.
     if (Math.random() < 0.25) {
-      const item = Object.keys(goods)[Math.floor(Math.random() * Object.keys(goods).length)];
+      const items = Object.keys(goods);
+      const item = items[Math.floor(Math.random() * items.length)];
+
       if (backpackUsed() + goods[item].space <= CAPACITY) {
         state.inventory[item]++;
         say(`You found 1 ${goods[item].name.toLowerCase()}.`);
@@ -226,23 +384,20 @@
         say("You spotted supplies, but your backpack was full.");
       }
     }
-    render();
-  }
 
-  function finish(message) {
-    say(message);
-    $("travelButton").disabled = true;
     render();
   }
 
   $("travelButton").onclick = () => {
     if (state.dead || state.escaped) return;
+
     state.place = $("destination").value;
     say(`You travel to ${state.place}.`);
 
-    // 20% chance of a zombie encounter; if encountered, 50% infection chance.
+    // 20% chance of a zombie encounter; 50% infection chance if encountered.
     if (Math.random() < 0.20) {
       say("Zombies block your route!");
+
       if (Math.random() < 0.50) {
         state.infected = true;
         state.missedMedicine = 0;
@@ -252,14 +407,17 @@
       }
     }
 
-    // 20% chance of meeting a gang: 30% lose everything, 30% lose cash,
-    // and 40% escape. "Everything" means carried goods and cash, not stash.
+    // Gang encounter: 30% lose carried goods and cash,
+    // 30% lose carried cash, and 40% escape.
     if (Math.random() < 0.20) {
       say("You run into a gang.");
       const roll = Math.random();
+
       if (roll < 0.30) {
         state.cash = 0;
-        for (const item in state.inventory) state.inventory[item] = 0;
+        for (const item in state.inventory) {
+          state.inventory[item] = 0;
+        }
         say("They took all your carried cash and supplies.");
       } else if (roll < 0.60) {
         state.cash = 0;
@@ -274,7 +432,15 @@
 
   $("hideButton").onclick = () => {
     const amount = Math.floor(Number($("stashAmount").value));
-    if (state.place !== "Old Town" || amount < 1 || amount > state.cash) return;
+
+    if (
+      state.place !== "Old Town" ||
+      amount < 1 ||
+      amount > state.cash
+    ) {
+      return;
+    }
+
     state.cash -= amount;
     state.stash += amount;
     say(`You hid $${amount} at your safe house.`);
@@ -283,7 +449,15 @@
 
   $("retrieveButton").onclick = () => {
     const amount = Math.floor(Number($("stashAmount").value));
-    if (state.place !== "Old Town" || amount < 1 || amount > state.stash) return;
+
+    if (
+      state.place !== "Old Town" ||
+      amount < 1 ||
+      amount > state.stash
+    ) {
+      return;
+    }
+
     state.stash -= amount;
     state.cash += amount;
     say(`You retrieved $${amount} from your safe house.`);
